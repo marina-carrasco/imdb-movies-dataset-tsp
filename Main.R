@@ -15,10 +15,6 @@ movtib <- filter(movtib, Gross >= 0 & Released_Year >= 1888 & Released_Year <= 2
                  & IMDB_Rating >= 0 & IMDB_Rating <= 10 & Meta_score >= 0 & Meta_score <= 100
                  & No_of_Votes >= 0)
 
-  # Outliers
-
-
-
 
   # Duplicates And Inconsistencies
 
@@ -32,7 +28,7 @@ movtib <- mutate(movtib, Gross = as.numeric(gsub(",", "", Gross)))
 #Convertir runtime a int????
 
 movtib <- mutate(movtib, Runtime = as.integer(gsub("min", "", Runtime)))
-
+movtib
 
 #Released Year a date
 
@@ -42,12 +38,30 @@ movtib$Released_Year <- as.integer(movtib$Released_Year)
 #Convertir las estrellas en un c()???
 
 
+# Outliers
+boxplot(movtib$Gross)
+outliers_gross <- boxplot.stats(movtib$Gross)$out
+
+boxplot(movtib$IMDB_Rating)
+outliers_rattings <- boxplot.stats(movtib$IMDB_Rating)$out
+
+boxplot(movtib$Runtime)
+outliers_runtime <- boxplot.stats(movtib$Runtime)$out
+
+boxplot(movtib$Meta_score)
+outliers_meta_score <- boxplot.stats(movtib$Meta_score)$out
+
+boxplot(movtib$No_of_Votes)
+outliers_votes <- boxplot.stats(movtib$No_of_Votes)$out
+
+
 # Web App
 ui <- fluidPage(
   "imdb movies",
   selectInput("color", "Choose a color", choices = c("pink", "purple", "gray")),
   plotOutput("hist")
 )
+
 
 server <- function(input, output, session) {
   output$hist <- renderPlot({
