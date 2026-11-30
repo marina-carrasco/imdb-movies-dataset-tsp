@@ -24,19 +24,33 @@ movtib <- filter(movtib, Gross >= 0 & Released_Year >= 1888 & Released_Year <= 2
 # Data Tansformation
 
   # Correcting Types
+#stars -> c()
+movtib <- movtib %>%
+  rowwise() %>%
+  mutate(Cast = list(c(Star1, Star2, Star3, Star4))) %>%
+  ungroup()
+#gross -> int
 movtib <- mutate(movtib, Gross = as.numeric(gsub(",", "", Gross)))
-#Convertir runtime a int????
-
+#runtime -> int
 movtib <- mutate(movtib, Runtime = as.integer(gsub("min", "", Runtime)))
-movtib
-
-#Released Year a date
-
+#released year -> int
 movtib$Released_Year <- as.integer(movtib$Released_Year)
-
-#Certificate factor
-#Convertir las estrellas en un c()???
-
+#certificate -> ordered factor
+movtib <- movtib %>%
+  mutate(Certificate = case_match(
+    Certificate,
+    c("U", "G", "Passed", "Approved") ~ "APTA",
+    c("PG", "GP", "TV-PG") ~ "+7",
+    c("UA", "U/A", "PG-13") ~ "+12",
+    c("A", "R") ~ "+18",
+    .default = "Not Classified"
+  ))
+movtib <- mutate( movtib, Certificate = factor(Certificate, c("APTA", "+7", "+12", "+18", "Not Classified"), ordered = T))
+#genres -> list of factor
+nivelesG <- movtib$Genre %>% strsplit(",") %>% unlist() %>% trimws() %>% unique()
+movtib <- mutate(movtib, Genre = lapply(Genre, function(x) {
+  factor(trimws(strsplit(x, ",")[[1]]), levels = nivelesG)
+}))
 
 # Outliers
 boxplot(movtib$Gross)
@@ -55,22 +69,5 @@ boxplot(movtib$No_of_Votes)
 outliers_votes <- boxplot.stats(movtib$No_of_Votes)$out
 
 
-# Web App
-#ui <- fluidPage(
- # "imdb movies",
-  #selectInput("color", "Choose a color", choices = c("pink", "purple", "gray")),
-#  plotOutput("hist")
-#)
-
-
-#server <- function(input, output, session) {
- # output$hist <- renderPlot({
-  #  hist(movtib$Gross, main= "Movies by gross income", col = input$color)
-  #})
-#}
-
-#shinyApp(ui, server)
-
 #Para ver la info bien
 View(movtib)
-
