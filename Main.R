@@ -56,20 +56,20 @@ outliers_votes <- boxplot.stats(movtib$No_of_Votes)$out
 
 
 # Web App
-ui <- fluidPage(
-  "imdb movies",
-  selectInput("color", "Choose a color", choices = c("pink", "purple", "gray")),
-  plotOutput("hist")
-)
+#ui <- fluidPage(
+ # "imdb movies",
+  #selectInput("color", "Choose a color", choices = c("pink", "purple", "gray")),
+#  plotOutput("hist")
+#)
 
 
-server <- function(input, output, session) {
-  output$hist <- renderPlot({
-    hist(movtib$Gross, main= "Movies by gross income", col = input$color)
-  })
-}
+#server <- function(input, output, session) {
+ # output$hist <- renderPlot({
+  #  hist(movtib$Gross, main= "Movies by gross income", col = input$color)
+  #})
+#}
 
-shinyApp(ui, server)
+#shinyApp(ui, server)
 
 #Para ver la info bien
 View(movtib)
