@@ -1,8 +1,9 @@
-install.packages(c("tibble", "dplyr", "shiny", "lubridate"))
+install.packages(c("tibble", "dplyr", "shiny", "lubridate", "ggplot2"))
 library(shiny)
 library(tibble)
 library(dplyr)
 library(lubridate)
+library(ggplot2)
 
 # Data Loading
 movies <- read.csv(file="imdb_top_1000.csv", na.strings = "")
@@ -29,12 +30,16 @@ movtib <- movtib %>%
   rowwise() %>%
   mutate(Cast = list(c(Star1, Star2, Star3, Star4))) %>%
   ungroup()
+
 #gross -> int
 movtib <- mutate(movtib, Gross = as.numeric(gsub(",", "", Gross)))
+
 #runtime -> int
 movtib <- mutate(movtib, Runtime = as.integer(gsub("min", "", Runtime)))
+
 #released year -> int
 movtib$Released_Year <- as.integer(movtib$Released_Year)
+
 #certificate -> ordered factor
 movtib <- movtib %>%
   mutate(Certificate = case_match(
@@ -46,6 +51,7 @@ movtib <- movtib %>%
     .default = "Not Classified"
   ))
 movtib <- mutate( movtib, Certificate = factor(Certificate, c("APTA", "+7", "+12", "+18", "Not Classified"), ordered = T))
+
 #genres -> list of factor
 nivelesG <- movtib$Genre %>% strsplit(",") %>% unlist() %>% trimws() %>% unique()
 movtib <- mutate(movtib, Genre = lapply(Genre, function(x) {
@@ -67,7 +73,6 @@ outliers_meta_score <- boxplot.stats(movtib$Meta_score)$out
 
 boxplot(movtib$No_of_Votes)
 outliers_votes <- boxplot.stats(movtib$No_of_Votes)$out
-
 
 #Para ver la info bien
 View(movtib)

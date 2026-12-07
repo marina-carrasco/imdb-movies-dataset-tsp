@@ -15,7 +15,7 @@ ui <- fluidPage(
       selectInput(
         "gSelector",
         "¿What do you want to see?",
-        c("Select an option" ,"View 1", "Films by meta score"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
+        c("Select an option" ,"Certificate - Duration relation", "Films by meta score"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
         "Select an option"
       )
     )
@@ -47,14 +47,14 @@ server <- function(input, output, session) {
   #NO CAMBIA
   output$main <- renderUI({
     #para que se puedan visualizar cosas distintas (gráfico, tabla...) sin que se reserve espacio para lo demás
-    #se crea el output en vase a la seleccion. Si querei otro tipo de visualización añadidlo aqui. Si ya esta
+    #se crea el output en vase a la seleccion. Si quereis otro tipo de visualización añadidlo aqui. Si ya esta
     #metedlo dentro de la condición del if con un or para que salga:
     
     if (input$gSelector == "Select an option") {
       
       h2("Welcome")
       
-    }else if (input$gSelector == "View 1") {
+    }else if (input$gSelector == "Certificate - Duration relation") {
       plotOutput("grafico")
     }
     else if(input$gSelector == "Films by meta score") {
@@ -74,8 +74,15 @@ server <- function(input, output, session) {
       
       h2("Welcome")
       
-    } else if (input$gSelector == "View 1") {
-      selectInput("color", "Choose a color", choices = c("pink", "purple", "gray"))
+    } else if (input$gSelector == "Certificate - Duration relation") {
+      tagList(
+      checkboxGroupInput(
+        inputId = "certificados",
+        label = "Show:",
+        choices = c("APTA", "+7", "+12", "+18", "Not Classified"),
+        selected = c("APTA", "+7", "+12", "+18")
+      )
+      )
     }
     else if(input$gSelector == "Films by meta score") {
       tagList(
@@ -94,13 +101,11 @@ server <- function(input, output, session) {
   # AÑADIR else if (input$gSelector == NOMBRE DEL GRAFICO) Y DENTRO EL GRAFICO
   output$grafico <- renderPlot({
     
-    if (input$gSelector == "View 1") {
+      ntibb <- filter(movtib, Certificate %in% input$certificados)
       
-      hist(movtib$Gross,
-           main = "Movies by gross income",
-           col = input$color)
+      ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density(alpha = 0.4) + theme_minimal()
       
-    }
+
     
   })
   #visualizar imagen del poster
