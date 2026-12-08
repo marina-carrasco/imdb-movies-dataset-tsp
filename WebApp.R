@@ -15,7 +15,7 @@ ui <- fluidPage(
       selectInput(
         "gSelector",
         "¿What do you want to see?",
-        c("Select an option" ,"Film explorer", "Certificate - Duration relation", "Genre - Release Year","IMDb Rating - Meta Score by Genre"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
+        c("Select an option" ,"Film explorer", "Certificate - Duration relation", "Genre - Release Year","IMDb Rating - Meta Score by Genre", "Gross - No_of_Votes"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
         "Select an option"
       )
     )
@@ -77,11 +77,12 @@ server <- function(input, output, session) {
           tags$li("Film Explorer"),
           tags$li("Certificate - Duration relation"),
           tags$li("Genre - Release Year"),
-          tags$li("IMDb Rating - Meta Score by Genre")
+          tags$li("IMDb Rating - Meta Score by Genre"),
+          tags$li("Gross - No_of_Votes")
         )
       )
       
-    }else if (input$gSelector == "Certificate - Duration relation" || input$gSelector == "Genre - Release Year" || input$gSelector == "IMDb Rating - Meta Score by Genre") {
+    }else if (input$gSelector == "Certificate - Duration relation" || input$gSelector == "Genre - Release Year" || input$gSelector == "IMDb Rating - Meta Score by Genre" || input$gSelector == "Gross - No_of_Votes") {
       plotOutput("grafico")
     }
     else if(input$gSelector == "Film explorer") {
@@ -163,6 +164,21 @@ server <- function(input, output, session) {
         checkboxInput(inputId = "order_desc", label = "Descending order: ", value = TRUE),
         br(),
         textInput(inputId = "film_title", label = "Entre the titlle of a film: ")
+      )
+    }
+    
+    else{
+      tagList(
+      sliderInput(inputId = "VotesRange", label = "Number of votes range:", 
+                  min = min(movtib$No_of_Votes, na.rm = TRUE),
+                  max = max(movtib$No_of_Votes, na.rm = TRUE),
+                  value = c(min(movtib$No_of_Votes, na.rm = TRUE), max(movtib$No_of_Votes, na.rm = TRUE))),
+      radioButtons(
+        inputId = "Choose_a_color",
+        label = "Choose a color:",
+        choices = c("blue", "red", "green", "pink"),
+        selected = "blue"
+      )
       )
     }
     
@@ -248,7 +264,13 @@ server <- function(input, output, session) {
         theme_minimal()
     }
     
-    
+    else{
+      ntibb <- filter(movtib, No_of_Votes >= input$VotesRange[1], No_of_Votes <= input$VotesRange[2])
+      ggplot(ntibb, aes(x = No_of_Votes, y = Gross)) + 
+      geom_point(colour = input$Choose_a_color) +
+      labs(title = "Gross and Number of Votes", x = "Number of Votes", y = "Gross")
+      
+    }
     })
   #visualizar imagen del poster
   output$poster <- renderUI({

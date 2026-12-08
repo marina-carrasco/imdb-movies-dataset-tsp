@@ -96,3 +96,4 @@ outliers_votes <- boxplot.stats(movtib$No_of_Votes)$out
 
 #Para ver la info bien
 View(movtib)
+
