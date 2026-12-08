@@ -16,10 +16,30 @@ movtib <- filter(movtib, Gross >= 0 & Released_Year >= 1888 & Released_Year <= 2
                  & IMDB_Rating >= 0 & IMDB_Rating <= 10 & Meta_score >= 0 & Meta_score <= 100
                  & No_of_Votes >= 0)
 
-
   # Duplicates And Inconsistencies
+    # duplicates
+
+sum(duplicated(movtib))
+movtib <- distinct(movtib)
+
+#possible duplicates
+movtib %>%
+  count(Series_Title, Released_Year) %>%
+  filter(n > 1)
 
 
+    #inconsistencies
+unique(movtib$Released_Year)
+unique(movtib$Certificate)
+
+movtib %>%
+  filter(!grepl("^[0-9]{4}$", Released_Year))
+
+movtib %>%
+  filter(!grepl("^[0-9]+ min$", Runtime))
+
+movtib %>%
+  filter(!grepl("^[0-9,]+$", Gross))
 
 
 # Data Tansformation
