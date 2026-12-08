@@ -100,12 +100,8 @@ server <- function(input, output, session) {
       )
     }
     else if (input$gSelector == "Genre - Release Year") {
-      tagList(
-        sliderInput(inputId = "Released_Year", "Select year: ", min = min(movtib$Released_Year), 
-                    max = max(movtib$Released_Year), value = min(movtib$Released_Year)),
-        br(),
-        selectInput(inputId = "Genre", "Choose a genre: ", choices = nivelesG)
-        )
+        selectInput(inputId = "Genre_year", "Choose a genre: ", choices = nivelesG, multiple = TRUE,
+                    selected = c("Drama","Action"))
     }
     
     else if(input$gSelector == "Film explorer") {
@@ -134,18 +130,32 @@ server <- function(input, output, session) {
         ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density(alpha = 0.4) + theme_minimal()
       }
       else if (input$gSelector == "Genre - Release Year"){
-        genre_of_year <- filter(movtib, Released_Year == input$Released_Year)
-        genres <- unlist(genre_of_year$Genre)
-        genre_table <- as.data.frame(table(genres))
-
-        ggplot(genre_table, aes(x = reorder(genres, Freq), y = Freq, fill = genres)) +  geom_col() +
-          coord_flip() + labs(x = "Genre", y = "Number of films") + theme(legend.position = "none")
+        #Second graph data
+        years <- unique(movtib$Released_Year)
+        table_year_genre <- data.frame()
+        for (genre in input$Genre_year){
+          count_genre <- c()
+          
+          for (year in years){
+            films_of_year <- filter(movtib, Released_Year == year)
+            count_film <- 0
+            for (n in 1:nrow(films_of_year)){
+              if(genre %in% films_of_year$Genre[[n]]){
+                count_film <- count_film + 1
+              }
+            }
+            count_genre <- c(count_genre, count_film)
+          }
+          table_genre <- data.frame(years = years, films = count_genre, Genre = genre)
+          table_year_genre <- rbind(table_year_genre, table_genre)
+        }
+        
+        
+        ggplot(table_year_genre, aes(x = years, y= films, colour = Genre)) + geom_line(linewidth = 1)
+   
       }
     
-      
-
-    
-  })
+    })
   #visualizar imagen del poster
   output$poster <- renderUI({
     if(input$gSelector == "Film explorer"){
@@ -187,11 +197,7 @@ server <- function(input, output, session) {
         films$Genre,
         function(x) paste(as.character(x), collapse = ", ")
       )
-      #más de lo mismo con el cast
-      films$Cast <- sapply(
-        films$Cast,
-        function(x) paste(as.character(x), collapse = ", ")
-      )
+      
       films <- films[, c("Series_Title", "Genre","Released_Year","Meta_score", "Runtime","Certificate")]
       
       films
