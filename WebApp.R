@@ -15,7 +15,7 @@ ui <- fluidPage(
       selectInput(
         "gSelector",
         "¿What do you want to see?",
-        c("Select an option" ,"Film explorer", "Certificate - Duration relation", "Genre - Release Year"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
+        c("Select an option" ,"Film explorer", "Certificate - Duration relation", "Genre - Release Year","IMDb Rating - Meta Score by Genre"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
         "Select an option"
       )
     )
@@ -76,11 +76,12 @@ server <- function(input, output, session) {
         tags$ol(
           tags$li("Film Explorer"),
           tags$li("Certificate - Duration relation"),
-          tags$li("Genre - Release Year")
+          tags$li("Genre - Release Year"),
+          tags$li("IMDb Rating - Meta Score by Genre")
         )
       )
       
-    }else if (input$gSelector == "Certificate - Duration relation" || input$gSelector == "Genre - Release Year") {
+    }else if (input$gSelector == "Certificate - Duration relation" || input$gSelector == "Genre - Release Year" || input$gSelector == "IMDb Rating - Meta Score by Genre") {
       plotOutput("grafico")
     }
     else if(input$gSelector == "Film explorer") {
@@ -119,6 +120,35 @@ server <- function(input, output, session) {
         selectInput(inputId = "Genre_year", "Choose a genre: ", choices = nivelesG, multiple = TRUE,
                     selected = c("Drama","Action"))
     }
+    
+    
+    else if (input$gSelector == "IMDb Rating - Meta Score by Genre") {
+      tagList(
+        selectInput(
+          inputId = "Genre_rating",
+          label = "Choose a genre:",
+          choices = nivelesG,
+          multiple = TRUE,
+          selected = c("Drama", "Action", "Comedy")
+        ),
+        sliderInput(
+          inputId = "RatingYearRange",
+          label = "Specific year range:",
+          min = min(movtib$Released_Year, na.rm = TRUE),
+          max = max(movtib$Released_Year, na.rm = TRUE),
+          value = c(min(movtib$Released_Year, na.rm = TRUE),
+                    max(movtib$Released_Year, na.rm = TRUE))
+        ),
+        sliderInput(
+          inputId = "MinVotes",
+          label = "Minimum number of votes:",
+          min = 0,
+          max = max(movtib$No_of_Votes),
+          value = 0
+        )
+      )
+    }
+    
     
     else if(input$gSelector == "Film explorer") {
       tagList(
@@ -171,6 +201,53 @@ server <- function(input, output, session) {
         ggplot(table_year_genre, aes(x = years, y= films, colour = Genre)) + geom_line(linewidth = 1)
    
       }
+    
+    
+    else if (input$gSelector == "IMDb Rating - Meta Score by Genre") {
+      
+      # Filter the movies
+      ntibb <- filter(movtib,
+                      Released_Year >= input$RatingYearRange[1],
+                      Released_Year <= input$RatingYearRange[2],
+                      No_of_Votes >= input$MinVotes)
+      
+      table_ratings <- data.frame()
+      
+      # Calculate average ratings by genre
+      for (genre in input$Genre_rating) {
+        genre_filter <- c()
+        for (n in 1:nrow(ntibb)) {
+          genre_filter <- c(genre_filter,
+                            genre %in% ntibb$Genre[[n]])
+        }
+        
+        films_of_genre <- ntibb[genre_filter, ]
+        
+        if (nrow(films_of_genre) > 0) {
+          
+          imdb_mean <- mean(films_of_genre$IMDB_Rating)
+          meta_mean <- mean(films_of_genre$Meta_score) / 10
+          
+          table_genre <- data.frame(
+            Genre = genre,
+            Rating = c(imdb_mean, meta_mean),
+            Type = c("IMDb Rating", "Meta Score")
+          )
+          
+          table_ratings <- rbind(table_ratings, table_genre)
+        }
+      }
+      
+      ggplot(table_ratings, aes(x = Genre, y = Rating, fill = Type)) +
+        geom_col(position = "dodge") +
+        labs(title = "Average IMDb Rating and Meta Score by Genre",
+             x = "Genre",
+             y = "Average rating",
+             fill = "Rating type") +
+        scale_y_continuous(limits = c(0, 10)) +
+        theme_minimal()
+    }
+    
     
     })
   #visualizar imagen del poster
