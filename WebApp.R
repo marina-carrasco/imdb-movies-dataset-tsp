@@ -15,7 +15,7 @@ ui <- fluidPage(
       selectInput(
         "gSelector",
         "¿What do you want to see?",
-        c("Select an option" ,"Certificate - Duration relation","Genre - Release Year", "Film explorer"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
+        c("Select an option" ,"Film explorer", "Certificate - Duration relation", "Genre - Release Year"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
         "Select an option"
       )
     )
@@ -27,7 +27,7 @@ ui <- fluidPage(
     # MENU
     column(
       width = 3,
-      h4("Ajustar"),
+      h4(strong("Ajustar")),
       uiOutput("menu")
     ),
     # FIN MENU
@@ -66,8 +66,19 @@ server <- function(input, output, session) {
     #metedlo dentro de la condición del if con un or para que salga:
     
     if (input$gSelector == "Select an option") {
-      
-      h2("Welcome")
+      tagList(
+        h2(strong("Welcome to an analysis of an IMDb movies dataset")),
+        br(),
+        h3("On the upper right part of your screen you will find a selector where you can choose what to see"),
+        br(),
+        h4(em("What can you find here?")),
+        br(),
+        tags$ol(
+          tags$li("Film Explorer"),
+          tags$li("Certificate - Duration relation"),
+          tags$li("Genre - Release Year")
+        )
+      )
       
     }else if (input$gSelector == "Certificate - Duration relation" || input$gSelector == "Genre - Release Year") {
       plotOutput("grafico")
@@ -86,8 +97,11 @@ server <- function(input, output, session) {
   output$menu <- renderUI({
     
     if (input$gSelector == "Select an option") {
-      
-      h2("Welcome")
+      tagList(
+      br(),
+      br(),
+      p("Here you will see the menu with the different options to adjust the data to your preferences")
+      )
       
     } else if (input$gSelector == "Certificate - Duration relation") {
       tagList(
@@ -96,7 +110,9 @@ server <- function(input, output, session) {
         label = "Show:",
         choices = c("APTA", "+7", "+12", "+18", "Not Classified"),
         selected = c("APTA", "+7", "+12", "+18")
-      )
+      ),
+      sliderInput(inputId = "RuntimeRange", label = "Specific runtime range", min = min(movtib$Runtime), max = max(movtib$Runtime), value = c(min(movtib$Runtime), max(movtib$Runtime))),
+      sliderInput(inputId = "YearRange", label = "Specific year range", min = min(movtib$Released_Year), max = max(movtib$Released_Year), value = c(min(movtib$Released_Year), max(movtib$Released_Year)))
       )
     }
     else if (input$gSelector == "Genre - Release Year") {
@@ -126,7 +142,8 @@ server <- function(input, output, session) {
   output$grafico <- renderPlot({
       if (input$gSelector == "Certificate - Duration relation"){
         ntibb <- filter(movtib, Certificate %in% input$certificados)
-        
+        ntibb <- filter( ntibb, Runtime >= input$RuntimeRange[1], Runtime <= input$RuntimeRange[2] )
+        ntibb <- filter( ntibb, Released_Year >= input$YearRange[1], Released_Year <= input$YearRange[2] )
         ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density(alpha = 0.4) + theme_minimal()
       }
       else if (input$gSelector == "Genre - Release Year"){
