@@ -15,7 +15,7 @@ ui <- fluidPage(
       selectInput(
         "gSelector",
         "¿What do you want to see?",
-        c("Select an option" ,"Certificate - Duration relation", "Films by meta score"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
+        c("Select an option" ,"Certificate - Duration relation","Genre - Release Year", "Film explorer"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
         "Select an option"
       )
     )
@@ -43,6 +43,21 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
+  #Film filter function
+  filter_films <- reactive({
+    genre_filter <- c()
+    for (i in 1:nrow(movtib)){
+      genre_filter <- c(genre_filter, all(input$Genre %in% as.character(movtib$Genre[[i]])
+      ))
+    }
+    films <- filter(movtib, Meta_score >= input$Ratting*10 & genre_filter)
+    if (input$order_desc){
+      films <- arrange(films, desc(.data[[input$Order]]))
+    }
+    else{
+      films <- arrange(films, .data[[input$Order]])
+    }
+  })
   
   #NO CAMBIA
   output$main <- renderUI({
@@ -54,10 +69,10 @@ server <- function(input, output, session) {
       
       h2("Welcome")
       
-    }else if (input$gSelector == "Certificate - Duration relation") {
+    }else if (input$gSelector == "Certificate - Duration relation" || input$gSelector == "Genre - Release Year") {
       plotOutput("grafico")
     }
-    else if(input$gSelector == "Films by meta score") {
+    else if(input$gSelector == "Film explorer") {
       tagList(
         uiOutput("poster"),
         br(),
@@ -84,7 +99,16 @@ server <- function(input, output, session) {
       )
       )
     }
-    else if(input$gSelector == "Films by meta score") {
+    else if (input$gSelector == "Genre - Release Year") {
+      tagList(
+        sliderInput(inputId = "Released_Year", "Select year: ", min = min(movtib$Released_Year), 
+                    max = max(movtib$Released_Year), value = min(movtib$Released_Year)),
+        br(),
+        selectInput(inputId = "Genre", "Choose a genre: ", choices = nivelesG)
+        )
+    }
+    
+    else if(input$gSelector == "Film explorer") {
       tagList(
         selectInput(inputId = "Genre", "Choose a genre: ", choices = nivelesG, multiple = TRUE),
         br(),
@@ -92,7 +116,11 @@ server <- function(input, output, session) {
                     max = max(movtib$Meta_score)/10, value = min(movtib$Meta_score)/10),
         br(),
         selectInput(inputId = "Order", "Choose a criteria to order: ", 
-                    choices = c("Series_Title", "Genre","Released_Year","Meta_score", "Runtime","Certificate") )
+                    choices = c("Series_Title", "Genre","Released_Year","Meta_score", "Runtime","Certificate") ),
+        br(),
+        checkboxInput(inputId = "order_desc", label = "Descending order: ", value = TRUE),
+        br(),
+        textInput(inputId = "film_title", label = "Entre the titlle of a film: ")
       )
     }
     
@@ -100,47 +128,58 @@ server <- function(input, output, session) {
   
   # AÑADIR else if (input$gSelector == NOMBRE DEL GRAFICO) Y DENTRO EL GRAFICO
   output$grafico <- renderPlot({
+      if (input$gSelector == "Certificate - Duration relation"){
+        ntibb <- filter(movtib, Certificate %in% input$certificados)
+        
+        ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density(alpha = 0.4) + theme_minimal()
+      }
+      else if (input$gSelector == "Genre - Release Year"){
+        genre_of_year <- filter(movtib, Released_Year == input$Released_Year)
+        genres <- unlist(genre_of_year$Genre)
+        genre_table <- as.data.frame(table(genres))
+
+        ggplot(genre_table, aes(x = reorder(genres, Freq), y = Freq, fill = genres)) +  geom_col() +
+          coord_flip() + labs(x = "Genre", y = "Number of films") + theme(legend.position = "none")
+      }
     
-      ntibb <- filter(movtib, Certificate %in% input$certificados)
-      
-      ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density(alpha = 0.4) + theme_minimal()
       
 
     
   })
   #visualizar imagen del poster
   output$poster <- renderUI({
-    if(input$gSelector == "Films by meta score"){
-        genre_filter <- c()
-        for (i in 1:nrow(movtib)){
-          genre_filter <- c(genre_filter, all(input$Genre %in% as.character(movtib$Genre[[i]])
-          ))
-        }
-        films <- filter(movtib, Meta_score >= input$Ratting*10 & genre_filter)
-        films <- arrange(films, .data[[input$Order]])
+    if(input$gSelector == "Film explorer"){
+       films <- filter_films()
         
         if (nrow(films) >0){
+          index_film <- 1
+          if (input$film_title != ""){
+            index_film <- which(films$Series_Title == input$film_title)
+          }
           tagList(
             #Título de la peli:
-            h3(films$Series_Title[1]), 
-            #Imagen del poster
-            img(src = films$Poster_Link[1], width = "140px"),
-            #Sinopsis de la peli:
-            p(films$Overview[1])
+            h3(films$Series_Title[index_film]),
             
+            fluidRow(
+              column(
+                width = 3,
+                #Imagen del poster
+                img(src = films$Poster_Link[index_film], width = "100px")
+              ),
+              column( 
+                width = 9,
+                #Sinopsis de la peli:
+                p(films$Overview[index_film]))
+            )
           )
         }
     }
   })
   #visualizar tabla de películas
   output$tabla <- renderTable({
-    if(input$gSelector == "Films by meta score") {
-      genre_filter <- c()
-      for (i in 1:nrow(movtib)){
-        genre_filter <- c(genre_filter, all(input$Genre %in% as.character(movtib$Genre[[i]])
-        ))
-      }
-      films <- filter(movtib, Meta_score >= input$Ratting*10 & genre_filter)
+    
+    if(input$gSelector == "Film explorer") {
+      films <- filter_films()
       
       #La columna de los géneros es una lista y entonces no se puede mostrar en la app, si se convierte a caracter si
       #se puede dejar esta parte para mostrar también esa columna o directamente no se saca por pantalla
@@ -154,8 +193,7 @@ server <- function(input, output, session) {
         function(x) paste(as.character(x), collapse = ", ")
       )
       films <- films[, c("Series_Title", "Genre","Released_Year","Meta_score", "Runtime","Certificate")]
-      #mirar como hacer lo de ordenar, y si poner un check box para que pueda ser descendente o ascendente
-      films <- arrange(films, .data[[input$Order]])
+      
       films
     }
   })
