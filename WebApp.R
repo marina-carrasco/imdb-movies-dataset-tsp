@@ -114,7 +114,7 @@ server <- function(input, output, session) {
         selected = c("APTA", "+7", "+12", "+18")
       ),
       sliderInput(inputId = "RuntimeRange", label = "Specific runtime range", min = min(movtib$Runtime), max = max(movtib$Runtime), value = c(min(movtib$Runtime), max(movtib$Runtime))),
-      sliderInput(inputId = "YearRange", label = "Specific year range", min = min(movtib$Released_Year), max = max(movtib$Released_Year), value = c(min(movtib$Released_Year), max(movtib$Released_Year)))
+      selectInput(inputId = "GenreR", "Choose a genre: ", choices = nivelesG, multiple = TRUE, selected = c("Drama"))
       )
     }
     else if (input$gSelector == "Genre - Release Year") {
@@ -189,7 +189,13 @@ server <- function(input, output, session) {
       if (input$gSelector == "Certificate - Duration relation"){
         ntibb <- filter(movtib, Certificate %in% input$certificados)
         ntibb <- filter( ntibb, Runtime >= input$RuntimeRange[1], Runtime <= input$RuntimeRange[2] )
-        ntibb <- filter( ntibb, Released_Year >= input$YearRange[1], Released_Year <= input$YearRange[2] )
+        
+        genre_filter <- sapply(movtib$Genre, function(x) {
+          any(input$GenreR %in% x)
+        })
+        
+        ntibb <- filter(movtib, genre_filter)
+        
         ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density(alpha = 0.4) + theme_minimal()
       }
       else if (input$gSelector == "Genre - Release Year"){
