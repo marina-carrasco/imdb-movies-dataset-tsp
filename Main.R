@@ -5,7 +5,7 @@ library(dplyr)
 library(lubridate)
 library(ggplot2)
 
-inicializar <- function() {
+
   
   # Data Loading
   movies <- read.csv(file="imdb_top_1000.csv", na.strings = "")
@@ -96,9 +96,10 @@ inicializar <- function() {
   boxplot(movtib$No_of_Votes)
   outliers_votes <- boxplot.stats(movtib$No_of_Votes)$out
   
-}
+  return(movtib)
 
-inicializar()
+
+movtib <- inicializar()
 
 #Para ver la info bien
 View(movtib)

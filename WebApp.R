@@ -196,7 +196,7 @@ server <- function(input, output, session) {
         
         ntibb <- filter(movtib, genre_filter)
         
-        ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density(alpha = 0.4) + theme_minimal()
+        ggplot(ntibb, aes(x=Runtime, colour = Certificate)) + geom_density() + theme_minimal()
       }
       else if (input$gSelector == "Genre - Release Year"){
         #Second graph data
