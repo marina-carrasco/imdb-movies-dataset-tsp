@@ -2,23 +2,40 @@
 library(shiny)
 
 ui <- fluidPage(
-  
+  tags$style(HTML("
+    .container-fluid {
+      padding-left: 0;
+      padding-right: 0;
+    }
+  ")),
   # HEADER
+  div(
+    style = "
+    background-color: #121212;
+    padding: 15px;
+    font-family: 'Verdana', sans-serif;
+  ",
   fluidRow(
     column(
       width = 8,
-      titlePanel("IMDB Data - Group 16"),
+      titlePanel(h2(strong("IMDB Data - Group 16", style = "color : #E2B616;"))),
            ),
     column(
       width = 4,
 
-      selectInput(
-        "gSelector",
-        "¿What do you want to see?",
-        c("Select an option" ,"Film explorer", "Certificate - Duration relation", "Genre - Release Year","IMDb Rating - Meta Score by Genre", "Gross - No_of_Votes"),# AÑADIR AQUI EL NOMBRE DE LOS GRAFICOS
-        "Select an option"
+      tags$div(
+        style = "color: white;",
+        selectInput(
+          "gSelector",
+          "¿What do you want to see?",
+          c("Select an option", "Film explorer", "Certificate - Duration relation",
+            "Genre - Release Year", "IMDb Rating - Meta Score by Genre",
+            "Gross - No_of_Votes"),
+          "Select an option"
+        )
       )
     )
+  )
   ),
   # FIN HEADER
   
@@ -27,8 +44,17 @@ ui <- fluidPage(
     # MENU
     column(
       width = 3,
-      h4(strong("Ajustar")),
-      uiOutput("menu")
+      div(
+        style = "
+      background-color: #1F1F1F;
+      font-family: 'Verdana', sans-serif;
+      color: white;
+      padding: 15px;
+      min-height: 100vh;
+    ",
+        h4(strong("Ajustar")),
+        uiOutput("menu")
+      )
     ),
     # FIN MENU
     
@@ -66,7 +92,17 @@ server <- function(input, output, session) {
     #metedlo dentro de la condición del if con un or para que salga:
     
     if (input$gSelector == "Select an option") {
+      
       tagList(
+        tags$head(
+            tags$style(HTML("
+        body {
+          font-family: 'Verdana', sans-serif;
+          background-color: #363A3A;
+          color: white;
+        }
+      "))
+          ),
         h2(strong("Welcome to an analysis of an IMDb movies dataset")),
         br(),
         h3("On the upper right part of your screen you will find a selector where you can choose what to see"),
@@ -83,7 +119,15 @@ server <- function(input, output, session) {
       )
       
     }else if (input$gSelector == "Certificate - Duration relation" || input$gSelector == "Genre - Release Year" || input$gSelector == "IMDb Rating - Meta Score by Genre" || input$gSelector == "Gross - No_of_Votes") {
-      plotOutput("grafico")
+          div(
+            style = "
+        background-color: #121212;
+        padding: 10px;
+        margin: 20px;
+        border-radius: 5px;
+      ",
+            plotOutput("grafico")
+          )
     }
     else if(input$gSelector == "Film explorer") {
       tagList(
