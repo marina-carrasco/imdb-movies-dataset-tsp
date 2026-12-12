@@ -95,11 +95,6 @@ library(ggplot2)
   
   boxplot(movtib$No_of_Votes)
   outliers_votes <- boxplot.stats(movtib$No_of_Votes)$out
-  
-  return(movtib)
-
-
-movtib <- inicializar()
 
 #Para ver la info bien
 View(movtib)

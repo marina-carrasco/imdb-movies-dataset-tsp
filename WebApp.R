@@ -52,7 +52,7 @@ ui <- fluidPage(
       padding: 15px;
       min-height: 100vh;
     ",
-        h4(strong("Ajustar")),
+        h4(strong("Option menu:")),
         uiOutput("menu")
       )
     ),
@@ -87,9 +87,6 @@ server <- function(input, output, session) {
   
   #NO CAMBIA
   output$main <- renderUI({
-    #para que se puedan visualizar cosas distintas (gráfico, tabla...) sin que se reserve espacio para lo demás
-    #se crea el output en vase a la seleccion. Si quereis otro tipo de visualización añadidlo aqui. Si ya esta
-    #metedlo dentro de la condición del if con un or para que salga:
     
     if (input$gSelector == "Select an option") {
       
@@ -322,7 +319,7 @@ server <- function(input, output, session) {
       
     }
     })
-  #visualizar imagen del poster
+  #Poster image visualization
   output$poster <- renderUI({
     if(input$gSelector == "Film explorer"){
        films <- filter_films()
@@ -351,14 +348,13 @@ server <- function(input, output, session) {
         }
     }
   })
-  #visualizar tabla de películas
+  #Film table:
   output$tabla <- renderTable({
     
     if(input$gSelector == "Film explorer") {
       films <- filter_films()
       
-      #La columna de los géneros es una lista y entonces no se puede mostrar en la app, si se convierte a caracter si
-      #se puede dejar esta parte para mostrar también esa columna o directamente no se saca por pantalla
+      #Transform the fim genre column as it is a list and cannot be processed by the table to display it
       films$Genre <- sapply(
         films$Genre,
         function(x) paste(as.character(x), collapse = ", ")
